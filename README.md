@@ -44,7 +44,9 @@ dbt build --vars '{otto_events_path: data/fixtures/otto_fixture.jsonl}'
 
 ```
 models/staging/otto/   1:1 with the raw source — rename, retype, unnest. Views.
-models/marts/          business logic — sessions, popularity, recommendations. Tables.
+models/intermediate/   reusable building blocks (int_*). Ephemeral.
+models/marts/core/     dim_articles (contract-enforced), fct_sessions. Tables.
+models/marts/recs/     rec_covisitation — top-20 "also viewed/bought" per article.
 scripts/               data acquisition & sampling (outside dbt's job)
 data/                  raw + sampled data and the DuckDB file (gitignored)
 seeds/ tests/ macros/  filled in by later phases
@@ -58,7 +60,7 @@ analyses/ snapshots/
 | 0 ✅ | project skeleton, profiles, fixture | `dbt_project.yml`, profiles/targets, `dbt debug`, project structure conventions |
 | 1 ✅ | raw source → `stg_otto__events` | sources, `external_location` (dbt-duckdb), staging conventions, `ref`/`source`, view vs table materializations, `vars` |
 | 2 ✅ | data quality + docs | generic tests (`unique`, `not_null`, `accepted_values`) on models AND sources, singular tests, test severity, `dbt docs generate/serve`, doc blocks, source freshness (`relationships` tests arrive with the marts in phase 3) |
-| 3 | core marts: `dim_articles`, `fct_sessions`, item popularity, co-visitation recommendations | ref DAG, CTE style, ephemeral materialization, model contracts, grain thinking |
+| 3 ✅ | core marts: `dim_articles`, `fct_sessions`, `rec_covisitation` | ref DAG, intermediate layer, ephemeral materialization, model contracts, `relationships` tests, grain thinking |
 | 4 | incremental event loading + history tracking | incremental models (`is_incremental()`, strategies), snapshots (SCD-2), `--full-refresh` |
 | 5 | reusable logic | Jinja, macros, `dbt_utils` package, hooks (`on-run-end`), `run-operation` |
 | 6 | pricing layer (synthetic price seed) + consumption | seeds, exposures, analyses, metrics thinking |

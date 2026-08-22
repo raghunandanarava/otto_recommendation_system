@@ -1,0 +1,33 @@
+version: 2
+
+models:
+  - name: rec_covisitation
+    description: >
+      Top-20 co-visitation recommendations per article ("also viewed /
+      also bought"). Grain: (article_id, co_article_id). Cart and order
+      co-events weigh 3x / 6x a click co-event.
+    columns:
+      - name: article_id
+        description: The article being browsed (recommendation anchor).
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_articles')
+                field: article_id
+      - name: co_article_id
+        description: The recommended article.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_articles')
+                field: article_id
+      - name: rec_rank
+        description: 1 = strongest recommendation for the anchor article.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+                # quote: false -> compare as integers, not strings
+                quote: false

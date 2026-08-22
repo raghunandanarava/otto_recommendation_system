@@ -26,5 +26,8 @@ models:
   otto_recsys:
     staging:
       +materialized: view
+    intermediate:
+      # never hits the warehouse — inlined as a CTE into consumers
+      +materialized: ephemeral
     marts:
       +materialized: table

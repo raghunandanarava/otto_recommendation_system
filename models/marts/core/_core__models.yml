@@ -1,0 +1,64 @@
+version: 2
+
+models:
+  - name: dim_articles
+    description: >
+      One row per article, with behavioral stats derived from events.
+      Carries an enforced MODEL CONTRACT: dbt guarantees these exact
+      columns and data types at build time, or the build fails —
+      the mart's public API for downstream consumers.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: article_id
+        description: Primary key.
+        data_type: bigint
+        constraints:
+          - type: not_null
+        tests:
+          - unique
+          - not_null
+      - name: first_seen_at
+        data_type: timestamp
+        description: First event ever recorded for this article.
+      - name: last_seen_at
+        data_type: timestamp
+        description: Most recent event recorded for this article.
+      - name: n_sessions
+        data_type: bigint
+        description: Distinct sessions that touched the article.
+      - name: n_clicks
+        data_type: bigint
+        description: Total click events.
+      - name: n_carts
+        data_type: bigint
+        description: Total add-to-cart events.
+      - name: n_orders
+        data_type: bigint
+        description: Total order events.
+      - name: orders_per_click
+        data_type: double
+        description: n_orders / n_clicks; null when the article was never clicked.
+
+  - name: fct_sessions
+    description: One row per session with timing, volume and conversion stats.
+    columns:
+      - name: session_id
+        description: Primary key.
+        tests:
+          - unique
+          - not_null
+      - name: is_converted
+        description: True if the session contains at least one order event.
+        tests:
+          - not_null
+      - name: last_article_id
+        description: Article of the chronologically last event in the session.
+        tests:
+          # referential integrity across marts: every value must exist
+          # in dim_articles.article_id
+          - relationships:
+              arguments:
+                to: ref('dim_articles')
+                field: article_id
