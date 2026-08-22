@@ -61,12 +61,38 @@ analyses/ snapshots/
 | 1 ✅ | raw source → `stg_otto__events` | sources, `external_location` (dbt-duckdb), staging conventions, `ref`/`source`, view vs table materializations, `vars` |
 | 2 ✅ | data quality + docs | generic tests (`unique`, `not_null`, `accepted_values`) on models AND sources, singular tests, test severity, `dbt docs generate/serve`, doc blocks, source freshness (`relationships` tests arrive with the marts in phase 3) |
 | 3 ✅ | core marts: `dim_articles`, `fct_sessions`, `rec_covisitation` | ref DAG, intermediate layer, ephemeral materialization, model contracts, `relationships` tests, grain thinking |
-| 4 | incremental event loading + history tracking | incremental models (`is_incremental()`, strategies), snapshots (SCD-2), `--full-refresh` |
+| 4 ✅ | incremental `fct_events` + article history | incremental models (`is_incremental()`, `{{ "{{ this }}" }}`, append vs delete+insert vs merge, `on_schema_change`, `--full-refresh`), snapshots (SCD-2, check vs timestamp strategy, dbt >=1.9 YAML syntax), test `where` config |
 | 5 | reusable logic | Jinja, macros, `dbt_utils` package, hooks (`on-run-end`), `run-operation` |
 | 6 | pricing layer (synthetic price seed) + consumption | seeds, exposures, analyses, metrics thinking |
 | 7 | interview drill | node selection syntax, `state:modified` / defer, `--empty`, artifacts (`manifest.json`), CI patterns, common interview questions |
 
 Each phase's commit message lists exactly which concepts it introduces.
+
+### Phase 4 exercise: simulated daily loads
+
+The dataset is static, so `simulate_now` fakes the passage of time.
+Start from scratch to see incremental + snapshot behavior end to end:
+
+```bash
+rm -f data/otto.duckdb
+
+# "It's Aug 14" — first build: fct_events builds fully, snapshot takes v1
+dbt build --vars '{simulate_now: 2022-08-14}'
+
+# "A week passed" — fct_events INSERTS only the new week (watch the row
+# counts + timing in the log); snapshot closes changed article rows and
+# opens new versions
+dbt build --vars '{simulate_now: 2022-08-21}'
+
+# catch up to all data
+dbt build
+
+# inspect the SCD-2 history (articles with >1 version):
+# select * from main_snapshots.snap_articles where dbt_valid_to is not null limit 20;
+
+# wipe & rebuild the incremental table when logic changes:
+dbt run --select fct_events --full-refresh
+```
 
 ### Phase 2 commands to try
 

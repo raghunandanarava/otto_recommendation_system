@@ -23,3 +23,10 @@ select
     epoch_ms(cast(event.ts as bigint))     as occurred_at,
     event.type                             as event_type
 from flattened
+
+-- TIME-TRAVEL SWITCH for the incremental/snapshot exercises: the dataset
+-- is a static snapshot, so we simulate "today" with a var. The default
+-- (year 2100) lets everything through; pass e.g.
+--   dbt build --vars '{simulate_now: 2022-08-14}'
+-- to pretend only the first two weeks have arrived so far.
+where occurred_at <= timestamp '{{ var("simulate_now", "2100-01-01") }}'

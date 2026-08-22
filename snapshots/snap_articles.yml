@@ -1,0 +1,27 @@
+version: 2
+
+# SNAPSHOTS capture how a table's rows change over time as SCD Type 2:
+# every change closes the old row (dbt_valid_to) and opens a new one
+# (dbt_valid_from). This is the dbt >=1.9 YAML syntax — older projects
+# define snapshots in .sql files with a {% snapshot %} block.
+#
+# Two strategies:
+#   timestamp : trust an updated_at column (cheapest, needs a good column)
+#   check     : diff the listed columns' values (works anywhere — used here,
+#               since our derived dim has no updated_at)
+#
+# Exercise: run the simulated loads from the README and watch article
+# stats history accumulate in main_snapshots.snap_articles.
+
+snapshots:
+  - name: snap_articles
+    relation: ref('dim_articles')
+    config:
+      schema: snapshots
+      unique_key: article_id
+      strategy: check
+      check_cols:
+        - n_sessions
+        - n_clicks
+        - n_carts
+        - n_orders

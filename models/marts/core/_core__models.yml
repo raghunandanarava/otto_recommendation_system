@@ -41,6 +41,24 @@ models:
         data_type: double
         description: n_orders / n_clicks; null when the article was never clicked.
 
+  - name: fct_events
+    description: >
+      Incremental event-grain fact. In production, wide marts like
+      dim_articles would typically read from this table instead of
+      re-scanning raw events; here both exist so the two materialization
+      styles can be compared side by side.
+    columns:
+      - name: occurred_at
+        tests:
+          - not_null:
+              # `where` config: apply the test to a subset only — handy
+              # when old rows have known issues you can't fix
+              config:
+                where: "occurred_at >= '2022-08-01'"
+      - name: event_type
+        tests:
+          - not_null
+
   - name: fct_sessions
     description: One row per session with timing, volume and conversion stats.
     columns:
