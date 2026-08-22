@@ -1,0 +1,76 @@
+# otto-recsys-dbt
+
+A step-by-step dbt learning project on the [OTTO recsys dataset](https://github.com/otto-de/recsys-dataset)
+(12.9M real e-commerce sessions, 220M click/cart/order events, CC-BY 4.0),
+modeled locally with **DuckDB**. Goal: build a recommendation-analytics
+warehouse while covering every core dbt feature deeply enough for a
+full-fledged dbt interview. A pricing phase is planned once the recsys
+core stands.
+
+## How we work
+
+The project grows in phases, one dbt concept cluster per phase. Each phase
+lands as a git commit — review the diff in IntelliJ's Git tool window,
+ask questions, approve, and the next phase begins. Nothing is merged
+without your review.
+
+## Setup (one time)
+
+```bash
+# 1. create the conda environment
+conda env create -f environment.yml
+conda activate otto-recsys-dbt
+
+# 2. download the OTTO dataset from Kaggle (browser is fine):
+#    https://www.kaggle.com/datasets/otto/recsys-dataset
+#    put the zip in data/raw/  (no need to extract it)
+
+# 3. sample it down to a fast working set (~200k sessions)
+python scripts/sample_otto.py --input data/raw/archive.zip
+
+# 4. check the plumbing, then build
+dbt debug
+dbt build
+```
+
+Everything dbt builds lands in `data/otto.duckdb` (gitignored). To run
+against the tiny checked-in fixture instead of the sample:
+
+```bash
+dbt build --vars '{otto_events_path: data/fixtures/otto_fixture.jsonl}'
+```
+
+## Project layout
+
+```
+models/staging/otto/   1:1 with the raw source — rename, retype, unnest. Views.
+models/marts/          business logic — sessions, popularity, recommendations. Tables.
+scripts/               data acquisition & sampling (outside dbt's job)
+data/                  raw + sampled data and the DuckDB file (gitignored)
+seeds/ tests/ macros/  filled in by later phases
+analyses/ snapshots/
+```
+
+## Curriculum
+
+| Phase | Builds | dbt features covered |
+|-------|--------|----------------------|
+| 0 ✅ | project skeleton, profiles, fixture | `dbt_project.yml`, profiles/targets, `dbt debug`, project structure conventions |
+| 1 ✅ | raw source → `stg_otto__events` | sources, `external_location` (dbt-duckdb), staging conventions, `ref`/`source`, view vs table materializations, `vars` |
+| 2 | data quality + docs | generic tests (`unique`, `not_null`, `accepted_values`, `relationships`), singular tests, `dbt docs generate/serve`, doc blocks, source freshness |
+| 3 | core marts: `dim_articles`, `fct_sessions`, item popularity, co-visitation recommendations | ref DAG, CTE style, ephemeral materialization, model contracts, grain thinking |
+| 4 | incremental event loading + history tracking | incremental models (`is_incremental()`, strategies), snapshots (SCD-2), `--full-refresh` |
+| 5 | reusable logic | Jinja, macros, `dbt_utils` package, hooks (`on-run-end`), `run-operation` |
+| 6 | pricing layer (synthetic price seed) + consumption | seeds, exposures, analyses, metrics thinking |
+| 7 | interview drill | node selection syntax, `state:modified` / defer, `--empty`, artifacts (`manifest.json`), CI patterns, common interview questions |
+
+Each phase's commit message lists exactly which concepts it introduces.
+
+## Dataset
+
+OTTO events are `{aid, ts, type}` — article id, millisecond timestamp,
+and one of `clicks` / `carts` / `orders`. There are no prices in the raw
+data, which is why the pricing phase (6) introduces a seeded price
+catalog. Sampling keeps whole sessions (never splits them), so
+session-level metrics stay valid; use `--head` in the sampler for a fast
+non-random cut, or the default seeded reservoir sample for an unbiased one.

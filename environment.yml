@@ -1,0 +1,10 @@
+name: otto-recsys-dbt
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - dbt-core~=1.12
+      - dbt-duckdb~=1.11
+      - duckdb>=1.1

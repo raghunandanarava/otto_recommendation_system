@@ -1,0 +1,30 @@
+name: otto_recsys
+version: "0.1.0"
+config-version: 2
+
+profile: otto_recsys
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+analysis-paths: ["analyses"]
+snapshot-paths: ["snapshots"]
+
+target-path: target
+clean-targets:
+  - target
+  - dbt_packages
+
+vars:
+  # Which raw file the `otto_raw` source points at.
+  # Override at run time, e.g.:
+  #   dbt build --vars '{otto_events_path: data/fixtures/otto_fixture.jsonl}'
+  otto_events_path: data/sample/otto_sample.jsonl
+
+models:
+  otto_recsys:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table

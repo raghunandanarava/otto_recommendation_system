@@ -1,0 +1,22 @@
+version: 2
+
+sources:
+  - name: otto_raw
+    description: >
+      Raw OTTO recsys data (https://github.com/otto-de/recsys-dataset).
+      One JSON line per session: {"session": int, "events": [{"aid": int,
+      "ts": ms-epoch, "type": "clicks"|"carts"|"orders"}]}.
+      dbt-duckdb's `external_location` lets a source point straight at a file
+      on disk instead of a table that already exists in the warehouse —
+      DuckDB reads the JSONL lazily whenever the source is selected.
+    meta:
+      external_location: |
+        read_json_auto('{{ var("otto_events_path") }}', format='newline_delimited')
+    tables:
+      - name: raw_sessions
+        description: One row per user session, events nested as a list of structs.
+        columns:
+          - name: session
+            description: Unique session id (the OTTO data is anonymized to sessions, not users).
+          - name: events
+            description: Time-ordered list of {aid, ts, type} event structs.

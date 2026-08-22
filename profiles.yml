@@ -1,0 +1,9 @@
+# dbt finds this file automatically because it sits in the project directory.
+# (Lookup order: current working dir first, then ~/.dbt/profiles.yml)
+otto_recsys:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: data/otto.duckdb
+      threads: 4

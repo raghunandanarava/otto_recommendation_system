@@ -1,0 +1,20 @@
+# dbt
+target/
+dbt_packages/
+logs/
+.user.yml
+
+# data (never commit the dataset or the warehouse)
+data/raw/
+data/sample/
+data/*.duckdb
+data/*.duckdb.wal
+
+# python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# IDE / OS
+.idea/
+.DS_Store

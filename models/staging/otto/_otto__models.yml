@@ -1,0 +1,17 @@
+version: 2
+
+models:
+  - name: stg_otto__events
+    description: >
+      One row per event (click / cart / order), flattened from the nested
+      session JSON. Grain: event. This is the single entry point every
+      downstream model builds on.
+    columns:
+      - name: session_id
+        description: Session the event belongs to.
+      - name: article_id
+        description: Product (article) the event refers to.
+      - name: occurred_at
+        description: Event timestamp (converted from ms epoch, UTC).
+      - name: event_type
+        description: "'clicks', 'carts' or 'orders'."
