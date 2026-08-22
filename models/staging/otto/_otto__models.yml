@@ -6,12 +6,32 @@ models:
       One row per event (click / cart / order), flattened from the nested
       session JSON. Grain: event. This is the single entry point every
       downstream model builds on.
+
+      Note there is NO single-column unique key at this grain — and even
+      (session_id, article_id, occurred_at, event_type) can collide.
+      We'll revisit this with a surrogate key in the macros/packages phase.
     columns:
       - name: session_id
         description: Session the event belongs to.
+        tests:
+          - not_null
       - name: article_id
         description: Product (article) the event refers to.
+        tests:
+          - not_null
       - name: occurred_at
         description: Event timestamp (converted from ms epoch, UTC).
+        tests:
+          - not_null
       - name: event_type
-        description: "'clicks', 'carts' or 'orders'."
+        description: "{{ doc('event_type') }}"
+        tests:
+          - not_null
+          - accepted_values:
+              # dbt >=1.10 style: test args live under `arguments:`
+              arguments:
+                values: ['clicks', 'carts', 'orders']
+              # severity defaults to 'error'; 'warn' reports without
+              # failing the run — useful for known-but-tolerated issues:
+              config:
+                severity: error

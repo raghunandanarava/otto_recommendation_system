@@ -15,8 +15,22 @@ sources:
     tables:
       - name: raw_sessions
         description: One row per user session, events nested as a list of structs.
+
+        # Source freshness: `dbt source freshness` checks how stale the
+        # newest record is. Our dataset is a static 2022 snapshot, so this
+        # check ALWAYS errors — kept deliberately, to see what an SLA
+        # breach looks like. In production this monitors pipeline latency.
+        loaded_at_field: "epoch_ms(events[-1].ts)"
+        freshness:
+          warn_after: {count: 24, period: hour}
+          error_after: {count: 7, period: day}
+
         columns:
           - name: session
             description: Unique session id (the OTTO data is anonymized to sessions, not users).
+            tests:
+              # tests can live on sources too — catch garbage BEFORE modeling
+              - not_null
+              - unique
           - name: events
             description: Time-ordered list of {aid, ts, type} event structs.

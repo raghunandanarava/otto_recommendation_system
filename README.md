@@ -57,7 +57,7 @@ analyses/ snapshots/
 |-------|--------|----------------------|
 | 0 ✅ | project skeleton, profiles, fixture | `dbt_project.yml`, profiles/targets, `dbt debug`, project structure conventions |
 | 1 ✅ | raw source → `stg_otto__events` | sources, `external_location` (dbt-duckdb), staging conventions, `ref`/`source`, view vs table materializations, `vars` |
-| 2 | data quality + docs | generic tests (`unique`, `not_null`, `accepted_values`, `relationships`), singular tests, `dbt docs generate/serve`, doc blocks, source freshness |
+| 2 ✅ | data quality + docs | generic tests (`unique`, `not_null`, `accepted_values`) on models AND sources, singular tests, test severity, `dbt docs generate/serve`, doc blocks, source freshness (`relationships` tests arrive with the marts in phase 3) |
 | 3 | core marts: `dim_articles`, `fct_sessions`, item popularity, co-visitation recommendations | ref DAG, CTE style, ephemeral materialization, model contracts, grain thinking |
 | 4 | incremental event loading + history tracking | incremental models (`is_incremental()`, strategies), snapshots (SCD-2), `--full-refresh` |
 | 5 | reusable logic | Jinja, macros, `dbt_utils` package, hooks (`on-run-end`), `run-operation` |
@@ -65,6 +65,16 @@ analyses/ snapshots/
 | 7 | interview drill | node selection syntax, `state:modified` / defer, `--empty`, artifacts (`manifest.json`), CI patterns, common interview questions |
 
 Each phase's commit message lists exactly which concepts it introduces.
+
+### Phase 2 commands to try
+
+```bash
+dbt test                        # run all tests (8: 5 model, 2 source, 1 singular)
+dbt test --select stg_otto__events        # only this model's tests
+dbt build                       # run + test in DAG order (models before their tests)
+dbt docs generate && dbt docs serve       # browse lineage graph + column docs
+dbt source freshness            # ERRORS on purpose — static 2022 snapshot breaches the SLA
+```
 
 ## Dataset
 
