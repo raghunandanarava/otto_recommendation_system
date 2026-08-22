@@ -1,0 +1,6 @@
+# Third-party dbt packages — macro libraries installed into dbt_packages/
+# by `dbt deps`. The generated package-lock.yml pins exact versions
+# (commit it, like any lockfile).
+packages:
+  - package: dbt-labs/dbt_utils
+    version: [">=1.3.0", "<2.0.0"]

@@ -62,11 +62,21 @@ analyses/ snapshots/
 | 2 ✅ | data quality + docs | generic tests (`unique`, `not_null`, `accepted_values`) on models AND sources, singular tests, test severity, `dbt docs generate/serve`, doc blocks, source freshness (`relationships` tests arrive with the marts in phase 3) |
 | 3 ✅ | core marts: `dim_articles`, `fct_sessions`, `rec_covisitation` | ref DAG, intermediate layer, ephemeral materialization, model contracts, `relationships` tests, grain thinking |
 | 4 ✅ | incremental `fct_events` + article history | incremental models (`is_incremental()`, `{{ "{{ this }}" }}`, append vs delete+insert vs merge, `on_schema_change`, `--full-refresh`), snapshots (SCD-2, check vs timestamp strategy, dbt >=1.9 YAML syntax), test `where` config |
-| 5 | reusable logic | Jinja, macros, `dbt_utils` package, hooks (`on-run-end`), `run-operation` |
+| 5 ✅ | reusable logic | packages (`dbt deps`, dbt_utils, surrogate keys), custom macros, Jinja loops + whitespace control, `execute` guard, `run_query`, hooks (`on-run-end` audit table, model `post_hook` index), `dbt run-operation` |
 | 6 | pricing layer (synthetic price seed) + consumption | seeds, exposures, analyses, metrics thinking |
 | 7 | interview drill | node selection syntax, `state:modified` / defer, `--empty`, artifacts (`manifest.json`), CI patterns, common interview questions |
 
 Each phase's commit message lists exactly which concepts it introduces.
+
+### Phase 5 commands to try
+
+```bash
+dbt deps                            # install packages from packages.yml
+                                    # (commit the generated package-lock.yml)
+dbt build                           # note the audit hook line at the end
+dbt run-operation warehouse_stats   # admin macro: row counts of every relation
+# select * from meta.dbt_run_audit order by finished_at desc limit 20;
+```
 
 ### Phase 4 exercise: simulated daily loads
 

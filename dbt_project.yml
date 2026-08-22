@@ -16,6 +16,12 @@ clean-targets:
   - target
   - dbt_packages
 
+# HOOK: runs after every dbt invocation, appending per-node results to
+# meta.dbt_run_audit (macro: macros/log_dbt_run.sql). Model-level
+# pre/post-hooks also exist — see rec_covisitation's config.
+on-run-end:
+  - "{{ log_dbt_run(results) }}"
+
 vars:
   # Which raw file the `otto_raw` source points at.
   # Override at run time, e.g.:

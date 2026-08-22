@@ -11,6 +11,17 @@ models:
       (session_id, article_id, occurred_at, event_type) can collide.
       We'll revisit this with a surrogate key in the macros/packages phase.
     columns:
+      - name: event_id
+        description: >
+          Surrogate key (md5 hash of the natural key via
+          dbt_utils.generate_surrogate_key). NOT fully unique — OTTO
+          ships ~0.16% exact-duplicate tracking events, so the unique
+          test warns instead of failing: documented dirt, not hidden dirt.
+        tests:
+          - not_null
+          - unique:
+              config:
+                severity: warn
       - name: session_id
         description: Session the event belongs to.
         tests:

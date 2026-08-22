@@ -17,9 +17,15 @@ select
 
     count(*)                                                as n_events,
     count(distinct article_id)                              as n_articles,
-    count(*) filter (where event_type = 'clicks')           as n_clicks,
-    count(*) filter (where event_type = 'carts')            as n_carts,
-    count(*) filter (where event_type = 'orders')           as n_orders,
+
+    -- Jinja loop generating one column per event type — compare with the
+    -- three handwritten lines in dim_articles, then look at both in
+    -- target/compiled: identical SQL. Loops earn their keep at ~10+
+    -- repetitions or when the list lives in one shared place; below
+    -- that, handwritten is more readable. Interviews love this tradeoff.
+    {% for event_type in ['clicks', 'carts', 'orders'] %}
+    count(*) filter (where event_type = '{{ event_type }}') as n_{{ event_type }},
+    {% endfor %}
 
     -- did the session convert at all?
     count(*) filter (where event_type = 'orders') > 0       as is_converted,

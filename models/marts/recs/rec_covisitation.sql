@@ -6,6 +6,14 @@
 -- This was the backbone of most medal solutions in OTTO's Kaggle
 -- competition — simple counting beats fancy models surprisingly often.
 
+-- model-level POST-HOOK: runs right after this table is (re)built.
+-- Serving layers query "recs for article X" constantly -> index it.
+{{
+    config(
+        post_hook="create index if not exists idx_rec_covisitation_article on {{ this }} (article_id)"
+    )
+}}
+
 with events as (
 
     -- ephemeral ref: this becomes an inlined CTE, check target/compiled!
@@ -32,14 +40,9 @@ pairs as (
         a.article_id                        as article_id,
         b.article_id                        as co_article_id,
 
-        -- weight by the strength of the co-event
-        sum(
-            case b.event_type
-                when 'orders' then 6
-                when 'carts'  then 3
-                else               1
-            end
-        )                                   as covisit_score,
+        -- weight by the strength of the co-event (shared macro — the
+        -- weights now live in exactly one place: macros/event_weight.sql)
+        sum({{ event_weight('b.event_type') }})  as covisit_score,
 
         count(distinct a.session_id)        as n_common_sessions
 
