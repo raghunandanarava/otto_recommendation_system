@@ -1,0 +1,36 @@
+version: 2
+
+# SEEDS are version-controlled CSVs that dbt loads with `dbt seed`.
+# Right tool for SMALL, slowly-changing reference data a human maintains:
+# mappings, tiers, country codes, exclusion lists. Wrong tool for actual
+# datasets (that's what sources are for) — a favorite interview trap.
+#
+# OTTO has no prices, so this seed defines five price tiers by popularity
+# percentile; dim_article_prices derives deterministic per-article prices
+# from them. Swapping this CSV re-prices the whole catalog — pricing
+# strategy as a reviewable git diff.
+
+seeds:
+  - name: price_tiers
+    description: Price tier definitions by article popularity percentile.
+    config:
+      column_types:
+        # without this, dbt infers types from the CSV — pin the ones
+        # where inference could bite (e.g. margin_pct must not be int)
+        margin_pct: double
+    columns:
+      - name: tier
+        description: Tier key (budget ... luxury).
+        tests:
+          - unique
+          - not_null
+      - name: pop_pct_from
+        description: Popularity percentile lower bound (inclusive).
+      - name: pop_pct_to
+        description: Popularity percentile upper bound (exclusive; 1.00 inclusive).
+      - name: min_price_eur
+        description: Cheapest possible unit price in the tier.
+      - name: max_price_eur
+        description: Most expensive possible unit price in the tier.
+      - name: margin_pct
+        description: Gross margin share of the unit price.

@@ -1,0 +1,62 @@
+version: 2
+
+models:
+  - name: dim_article_prices
+    description: >
+      Synthetic but deterministic price catalog: tier by popularity
+      percentile (from the price_tiers seed), price hashed into the
+      tier's range. Same input -> same price, every rebuild.
+    columns:
+      - name: article_id
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_articles')
+                field: article_id
+      - name: price_tier
+        description: One of the five tiers from the seed.
+        tests:
+          # relationships works against a SEED too — tests don't care
+          # what kind of node the target ref points at
+          - relationships:
+              arguments:
+                to: ref('price_tiers')
+                field: tier
+      - name: unit_price_eur
+        tests:
+          - not_null
+      - name: margin_pct
+        tests:
+          - not_null
+
+  - name: fct_daily_revenue
+    description: Daily funnel volumes and synthetic revenue/margin.
+    columns:
+      - name: event_date
+        tests:
+          - unique
+          - not_null
+
+# EXPOSURES declare the things DOWNSTREAM of dbt — dashboards, ML jobs,
+# apps — so lineage doesn't stop at the last model. In dbt docs, this
+# node shows who to warn before touching fct_daily_revenue, and enables
+#   dbt ls --select +exposure:pricing_revenue_dashboard
+# ("everything this dashboard depends on").
+exposures:
+  - name: pricing_revenue_dashboard
+    label: Pricing & Revenue Dashboard
+    type: dashboard
+    maturity: low
+    description: >
+      (Hypothetical) BI dashboard tracking daily revenue, margin and
+      funnel conversion, with article-level drill-down into prices and
+      co-visitation recommendations.
+    depends_on:
+      - ref('fct_daily_revenue')
+      - ref('dim_article_prices')
+      - ref('rec_covisitation')
+    owner:
+      name: Tony
+      email: raghunandanarava@zohomail.eu

@@ -47,6 +47,7 @@ models/staging/otto/   1:1 with the raw source — rename, retype, unnest. Views
 models/intermediate/   reusable building blocks (int_*). Ephemeral.
 models/marts/core/     dim_articles (contract-enforced), fct_sessions. Tables.
 models/marts/recs/     rec_covisitation — top-20 "also viewed/bought" per article.
+models/marts/pricing/  price catalog (tiers seed + hash) and daily revenue.
 scripts/               data acquisition & sampling (outside dbt's job)
 data/                  raw + sampled data and the DuckDB file (gitignored)
 seeds/ tests/ macros/  filled in by later phases
@@ -63,10 +64,21 @@ analyses/ snapshots/
 | 3 ✅ | core marts: `dim_articles`, `fct_sessions`, `rec_covisitation` | ref DAG, intermediate layer, ephemeral materialization, model contracts, `relationships` tests, grain thinking |
 | 4 ✅ | incremental `fct_events` + article history | incremental models (`is_incremental()`, `{{ "{{ this }}" }}`, append vs delete+insert vs merge, `on_schema_change`, `--full-refresh`), snapshots (SCD-2, check vs timestamp strategy, dbt >=1.9 YAML syntax), test `where` config |
 | 5 ✅ | reusable logic | packages (`dbt deps`, dbt_utils, surrogate keys), custom macros, Jinja loops + whitespace control, `execute` guard, `run_query`, hooks (`on-run-end` audit table, model `post_hook` index), `dbt run-operation` |
-| 6 | pricing layer (synthetic price seed) + consumption | seeds, exposures, analyses, metrics thinking |
+| 6 ✅ | pricing layer + consumption | seeds (`dbt seed`, column_types, when NOT to use them), range joins to seeds, deterministic synthetic data via hash(), exposures (lineage beyond dbt), analyses (`dbt compile`) |
 | 7 | interview drill | node selection syntax, `state:modified` / defer, `--empty`, artifacts (`manifest.json`), CI patterns, common interview questions |
 
 Each phase's commit message lists exactly which concepts it introduces.
+
+### Phase 6 commands to try
+
+```bash
+dbt seed                        # load seeds/price_tiers.csv
+dbt build                       # seeds participate in build + DAG order
+dbt compile --select revenue_by_price_tier
+cat target/compiled/otto_recsys/analyses/revenue_by_price_tier.sql
+dbt ls --select +exposure:pricing_revenue_dashboard   # dashboard's full upstream
+# try: edit a tier's prices in the CSV, dbt build, watch revenue shift
+```
 
 ### Phase 5 commands to try
 
