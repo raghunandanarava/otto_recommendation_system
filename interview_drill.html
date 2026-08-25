@@ -1,0 +1,909 @@
+<title>dbt Interview Drill</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap">
+
+<style>
+  /* ── tokens: complete light palette on bare :root ─────────────── */
+  :root {
+    --bg:          #F1F4F7;
+    --surface:     #FFFFFF;
+    --surface-alt: #E9EEF2;
+    --ink:         #0F1F2C;
+    --ink-soft:    #33475A;
+    --muted:       #61768A;
+    --rule:        #D3DDE5;
+    --rule-strong: #B4C4D1;
+    --accent:      #9A6B14;
+    --accent-ink:  #7C5510;
+    --accent-wash: #F6EEDD;
+    --code-bg:     #ECF1F5;
+    --shadow:      0 1px 2px rgba(15, 31, 44, .06), 0 8px 24px -16px rgba(15, 31, 44, .28);
+  }
+
+  /* system-dark (no stamp) — but an explicit light choice still wins */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:          #0C151D;
+      --surface:     #13212D;
+      --surface-alt: #182937;
+      --ink:         #E3EBF2;
+      --ink-soft:    #BACADA;
+      --muted:       #8399AC;
+      --rule:        #22343F;
+      --rule-strong: #33495A;
+      --accent:      #D8A544;
+      --accent-ink:  #E9BF6E;
+      --accent-wash: #241D0F;
+      --code-bg:     #0E1A24;
+      --shadow:      0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px -16px rgba(0, 0, 0, .8);
+    }
+  }
+
+  /* explicit dark stamp */
+  :root[data-theme="dark"] {
+    --bg:          #0C151D;
+    --surface:     #13212D;
+    --surface-alt: #182937;
+    --ink:         #E3EBF2;
+    --ink-soft:    #BACADA;
+    --muted:       #8399AC;
+    --rule:        #22343F;
+    --rule-strong: #33495A;
+    --accent:      #D8A544;
+    --accent-ink:  #E9BF6E;
+    --accent-wash: #241D0F;
+    --code-bg:     #0E1A24;
+    --shadow:      0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px -16px rgba(0, 0, 0, .8);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0 24px 96px;
+  }
+
+  /* ── masthead ─────────────────────────────────────────────────── */
+  header.masthead {
+    padding: 56px 0 32px;
+    border-bottom: 2px solid var(--ink);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .masthead-text { max-width: 62ch; }
+
+  .eyebrow {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--accent-ink);
+    margin: 0 0 14px;
+  }
+
+  h1 {
+    font-family: "IBM Plex Serif", Georgia, serif;
+    font-weight: 600;
+    font-size: clamp(2.1rem, 5vw, 3.05rem);
+    line-height: 1.08;
+    letter-spacing: -.02em;
+    margin: 0 0 14px;
+    text-wrap: balance;
+  }
+
+  .standfirst {
+    margin: 0;
+    font-size: 1.06rem;
+    color: var(--ink-soft);
+    max-width: 58ch;
+  }
+
+  .stats {
+    display: flex;
+    gap: 28px;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-n {
+    display: block;
+    font-size: 1.85rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--accent-ink);
+  }
+  .stat-l {
+    display: block;
+    margin-top: 6px;
+    font-size: 10.5px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ── controls ─────────────────────────────────────────────────── */
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 0;
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .mode-note {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .btn-row { display: flex; gap: 8px; }
+
+  button.ctl {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 12px;
+    letter-spacing: .04em;
+    padding: 7px 13px;
+    color: var(--ink-soft);
+    background: var(--surface);
+    border: 1px solid var(--rule-strong);
+    border-radius: 3px;
+    cursor: pointer;
+    transition: background .14s ease, color .14s ease, border-color .14s ease;
+  }
+  button.ctl:hover {
+    background: var(--accent-wash);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+  button.ctl:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* ── topic index ──────────────────────────────────────────────── */
+  nav.index {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    margin: 36px 0 64px;
+  }
+  nav.index a {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+    padding: 14px 16px;
+    background: var(--surface);
+    color: var(--ink);
+    text-decoration: none;
+    transition: background .14s ease;
+  }
+  nav.index a:hover { background: var(--accent-wash); }
+  nav.index a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  nav.index .n {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent-ink);
+    font-weight: 500;
+  }
+  nav.index .t { font-size: 14.5px; line-height: 1.35; }
+
+  /* ── sections ─────────────────────────────────────────────────── */
+  section.topic {
+    margin-bottom: 72px;
+    scroll-margin-top: 72px;
+  }
+
+  .topic-head {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    padding-bottom: 12px;
+    margin-bottom: 28px;
+    border-bottom: 1px solid var(--rule-strong);
+  }
+  .topic-num {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--surface);
+    background: var(--accent);
+    padding: 3px 8px;
+    border-radius: 2px;
+    flex: none;
+  }
+  h2 {
+    font-family: "IBM Plex Serif", Georgia, serif;
+    font-weight: 600;
+    font-size: 1.5rem;
+    letter-spacing: -.01em;
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  /* ── Q&A ──────────────────────────────────────────────────────── */
+  details.qa {
+    border-left: 2px solid var(--rule-strong);
+    padding-left: 22px;
+    margin-bottom: 22px;
+    transition: border-color .16s ease;
+  }
+  details.qa[open] { border-left-color: var(--accent); }
+
+  details.qa summary {
+    cursor: pointer;
+    list-style: none;
+    font-weight: 500;
+    font-size: 1.02rem;
+    color: var(--ink);
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    text-wrap: pretty;
+  }
+  details.qa summary::-webkit-details-marker { display: none; }
+  details.qa summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+  details.qa summary::before {
+    content: "▸";
+    color: var(--accent);
+    font-size: 13px;
+    flex: none;
+    transform: translateY(-1px);
+    transition: transform .16s ease;
+  }
+  details.qa[open] summary::before { transform: rotate(90deg) translateX(-1px); }
+  details.qa summary:hover { color: var(--accent-ink); }
+
+  .answer {
+    padding-top: 10px;
+    color: var(--ink-soft);
+    max-width: 68ch;
+  }
+  .answer > :first-child { margin-top: 0; }
+  .answer > :last-child  { margin-bottom: 0; }
+  .answer p { margin: 0 0 12px; }
+
+  code {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .875em;
+    background: var(--code-bg);
+    padding: 1.5px 5px;
+    border-radius: 2px;
+    color: var(--ink);
+  }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 0 0 14px;
+  }
+  pre code {
+    background: none;
+    padding: 0;
+    font-size: 12.8px;
+    line-height: 1.7;
+    color: var(--ink-soft);
+  }
+  pre .cm { color: var(--muted); }
+
+  .file {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: .84em;
+    color: var(--accent-ink);
+    background: var(--accent-wash);
+    padding: 1.5px 6px;
+    border-radius: 2px;
+    white-space: nowrap;
+  }
+
+  /* table */
+  .t-wrap { overflow-x: auto; margin: 0 0 14px; }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 460px;
+    font-size: 14.2px;
+  }
+  th, td {
+    text-align: left;
+    padding: 9px 14px 9px 0;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  th {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 10.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 500;
+    border-bottom-color: var(--rule-strong);
+  }
+  td:first-child { color: var(--ink); font-weight: 500; }
+
+  ul.tight { margin: 0 0 12px; padding-left: 20px; }
+  ul.tight li { margin-bottom: 5px; }
+
+  /* callout for the "say this unprompted" beats */
+  .flag {
+    border: 1px solid var(--accent);
+    background: var(--accent-wash);
+    border-radius: 3px;
+    padding: 12px 14px;
+    margin: 14px 0 0;
+    font-size: 14.5px;
+    color: var(--accent-ink);
+  }
+  .flag b {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 10.5px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 600;
+  }
+
+  /* ── rapid fire ───────────────────────────────────────────────── */
+  .rapid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+  }
+  .rapid div {
+    background: var(--surface);
+    padding: 15px 17px;
+    font-size: 14.5px;
+    color: var(--ink-soft);
+  }
+  .rapid strong {
+    display: block;
+    color: var(--ink);
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  footer {
+    margin-top: 72px;
+    padding-top: 22px;
+    border-top: 2px solid var(--ink);
+    font-size: 14px;
+    color: var(--muted);
+    max-width: 68ch;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+
+  @media (max-width: 620px) {
+    .wrap { padding: 0 18px 64px; }
+    header.masthead { padding-top: 40px; }
+    .stats { gap: 20px; }
+    details.qa { padding-left: 16px; }
+  }
+</style>
+
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="masthead-text">
+      <p class="eyebrow">otto-recsys-dbt · phases 0–7</p>
+      <h1>dbt Interview Drill</h1>
+      <p class="standfirst">Every question here is answerable from code in the project you built. Rehearse by opening the file, not by reciting a definition — click a question to reveal the answer.</p>
+    </div>
+    <div class="stats">
+      <div><span class="stat-n">55</span><span class="stat-l">Questions</span></div>
+      <div><span class="stat-n">10</span><span class="stat-l">Topics</span></div>
+      <div><span class="stat-n">8</span><span class="stat-l">Models</span></div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <span class="mode-note">Answers hidden — quiz yourself first.</span>
+    <div class="btn-row">
+      <button class="ctl" id="openAll" type="button">Reveal all</button>
+      <button class="ctl" id="closeAll" type="button">Hide all</button>
+    </div>
+  </div>
+
+  <nav class="index" aria-label="Topics">
+    <a href="#t1"><span class="n">01</span><span class="t">Project anatomy</span></a>
+    <a href="#t2"><span class="n">02</span><span class="t">Sources, refs &amp; the DAG</span></a>
+    <a href="#t3"><span class="n">03</span><span class="t">Materializations</span></a>
+    <a href="#t4"><span class="n">04</span><span class="t">Incremental models</span></a>
+    <a href="#t5"><span class="n">05</span><span class="t">Tests</span></a>
+    <a href="#t6"><span class="n">06</span><span class="t">Snapshots</span></a>
+    <a href="#t7"><span class="n">07</span><span class="t">Jinja, macros, packages</span></a>
+    <a href="#t8"><span class="n">08</span><span class="t">Seeds, exposures, analyses</span></a>
+    <a href="#t9"><span class="n">09</span><span class="t">Node selection &amp; CI</span></a>
+    <a href="#t10"><span class="n">10</span><span class="t">About this project</span></a>
+    <a href="#rapid"><span class="n">+</span><span class="t">Rapid-fire</span></a>
+  </nav>
+
+  <!-- 1 ─────────────────────────────────────────────────────────── -->
+  <section class="topic" id="t1">
+    <div class="topic-head"><span class="topic-num">01</span><h2>Project anatomy</h2></div>
+
+    <details class="qa"><summary><span><code>dbt_project.yml</code> vs <code>profiles.yml</code> — why two files?</span></summary>
+      <div class="answer">
+        <p><code>dbt_project.yml</code> describes the <em>project</em>: model paths, materializations, vars, hooks. It's committed and shared. <code>profiles.yml</code> describes the <em>connection</em>: warehouse type, credentials, target. It's per-developer and normally lives in <code>~/.dbt/</code> — here it sits in the project root, which dbt also checks, because the DuckDB "connection" is just a file path with no secrets.</p>
+        <p>One project, many profiles — that's how the same code runs against your dev schema and against production.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>What's a target?</span></summary>
+      <div class="answer">
+        <p>A named output inside a profile (<code>dev</code>, <code>ci</code>, <code>prod</code>), selected with <code>--target</code>. Same code, different database/schema/credentials. <code>{{ target.name }}</code> is available in Jinja, which is how people write "only sample data in dev" logic.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>Walk me through your project's layers.</span></summary>
+      <div class="answer">
+        <p><strong>sources</strong> (raw JSONL, declared in <span class="file">_otto__sources.yml</span>) → <strong>staging</strong> (<span class="file">stg_otto__events</span>: rename, retype, unnest — one model per source table, views) → <strong>intermediate</strong> (<span class="file">int_events__sequenced</span>: reusable logic, ephemeral) → <strong>marts</strong> (<code>core</code>, <code>recs</code>, <code>pricing</code>: business entities, tables).</p>
+        <p>Layer boundaries are enforced by folder-level configs in <code>dbt_project.yml</code>, not by convention alone.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>Why is staging a view and marts tables?</span></summary>
+      <div class="answer">
+        <p>Staging does cheap transformations that don't benefit from being stored; views cost nothing to rebuild and are never stale. Marts are expensive aggregations queried repeatedly by BI, so paying the compute once at build time and storing the result is the right trade.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- 2 ─────────────────────────────────────────────────────────── -->
+  <section class="topic" id="t2">
+    <div class="topic-head"><span class="topic-num">02</span><h2>Sources, refs &amp; the DAG</h2></div>
+
+    <details class="qa"><summary><span><code>ref()</code> vs <code>source()</code>?</span></summary>
+      <div class="answer">
+        <p><code>source()</code> points at raw data dbt did <em>not</em> create. <code>ref()</code> points at another dbt node. Both do two jobs: resolve to the correct schema for the current target, and register a DAG edge so dbt knows the build order. That's why you never hardcode a table name.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>What does <code>ref()</code> accept as a target?</span></summary>
+      <div class="answer">
+        <p>Models, seeds, snapshots — node type is irrelevant. In this repo <span class="file">dim_article_prices</span> refs a <em>seed</em> (<code>price_tiers</code>) and a <em>model</em> (<code>dim_articles</code>) in the same query, and a <code>relationships</code> test targets the seed.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>How does dbt decide build order?</span></summary>
+      <div class="answer">
+        <p>It parses <code>ref()</code>/<code>source()</code> calls to construct a DAG, then executes in topological order across <code>threads</code> workers. There is no manual ordering.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>Your source reads a file on disk — how?</span></summary>
+      <div class="answer">
+        <p>dbt-duckdb's <code>external_location</code> meta property. The source resolves to <code>read_json_auto(...)</code> instead of a warehouse table, so DuckDB reads the JSONL lazily at query time. No load step.</p>
+        <p>Adapter-specific — the general lesson is that sources describe <em>where raw data lives</em>, and adapters differ.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- 3 ─────────────────────────────────────────────────────────── -->
+  <section class="topic" id="t3">
+    <div class="topic-head"><span class="topic-num">03</span><h2>Materializations</h2></div>
+
+    <details class="qa"><summary><span>Name them and when you'd use each.</span></summary>
+      <div class="answer">
+        <div class="t-wrap"><table>
+          <thead><tr><th>Materialization</th><th>Behavior</th><th>Use when</th></tr></thead>
+          <tbody>
+            <tr><td>view</td><td>recreated as a view each run</td><td>cheap transforms, always-fresh, staging</td></tr>
+            <tr><td>table</td><td>dropped &amp; rebuilt each run</td><td>expensive logic queried often</td></tr>
+            <tr><td>incremental</td><td>first run builds, later runs process only new rows</td><td>big append-only fact tables</td></tr>
+            <tr><td>ephemeral</td><td>never built; inlined as a CTE into consumers</td><td>small reusable logic, no need to query directly</td></tr>
+            <tr><td>materialized_view</td><td>warehouse-managed auto-refreshing view</td><td>adapter-dependent; incremental-ish without dbt orchestration</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>Downsides of ephemeral?</span></summary>
+      <div class="answer">
+        <p>Can't be queried, can't be tested directly, can't be selected on its own, and its SQL is recomputed inside <em>every</em> consumer. Deep ephemeral chains produce compiled SQL nobody can debug. Use it thin — <span class="file">int_events__sequenced</span> is one link, not a chain.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- 4 ─────────────────────────────────────────────────────────── -->
+  <section class="topic" id="t4">
+    <div class="topic-head"><span class="topic-num">04</span><h2>Incremental models — the big one</h2></div>
+
+    <details class="qa"><summary><span>Walk me through <code>fct_events</code>.</span></summary>
+      <div class="answer">
+        <p>Config sets <code>materialized='incremental'</code>. The body is a normal select. The <code>{% if is_incremental() %}</code> block adds <code>where occurred_at &gt; (select max(occurred_at) from {{ this }})</code>. On the first run (table doesn't exist) or with <code>--full-refresh</code>, that block is skipped and everything builds. On later runs only newer rows are scanned.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>What is <code>{{ this }}</code>?</span></summary>
+      <div class="answer">
+        <p>The relation dbt is currently building — the already-existing table, which is what makes "what do I already have?" answerable.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>Strategies?</span></summary>
+      <div class="answer">
+        <ul class="tight">
+          <li><code>append</code> — insert new rows. Fastest; duplicates if you re-process a window.</li>
+          <li><code>delete+insert</code> — delete rows matching the batch's <code>unique_key</code>, then insert. Handles restatements.</li>
+          <li><code>merge</code> — upsert on <code>unique_key</code> where supported (Snowflake, BigQuery, Databricks).</li>
+          <li><code>insert_overwrite</code> — replace whole partitions; the standard BigQuery/Spark pattern.</li>
+        </ul>
+        <p>This project uses <code>append</code> because OTTO events are immutable facts, and the max-timestamp filter is what keeps it safe.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>When do you <code>--full-refresh</code>?</span></summary>
+      <div class="answer">
+        <p>When the model's <em>logic</em> changed (new column, changed calculation) — the incremental branch only ever adds new rows, so old rows keep the old logic until you rebuild. Also after fixing an upstream data bug.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span><code>on_schema_change</code>?</span></summary>
+      <div class="answer">
+        <p>What to do when the model's columns change: <code>ignore</code>, <code>fail</code>, <code>append_new_columns</code> (used here), <code>sync_all_columns</code>.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>The late-arriving-data trap.</span></summary>
+      <div class="answer">
+        <p>A strict <code>&gt; max(timestamp)</code> filter silently drops records that arrive late. Real pipelines use a lookback window (<code>&gt; max(ts) - interval 3 days</code>) plus <code>delete+insert</code> on a unique key, so reprocessing corrects rather than duplicates.</p>
+        <div class="flag"><b>Say this unprompted</b>Volunteering the lookback-window fix is the single clearest signal that you've run an incremental model in production rather than read about one.</div>
+      </div>
+    </details>
+  </section>
+
+  <!-- 5 ─────────────────────────────────────────────────────────── -->
+  <section class="topic" id="t5">
+    <div class="topic-head"><span class="topic-num">05</span><h2>Tests</h2></div>
+
+    <details class="qa"><summary><span>Generic vs singular?</span></summary>
+      <div class="answer">
+        <p><strong>Generic:</strong> parameterized, declared in YAML, reusable — <code>unique</code>, <code>not_null</code>, <code>accepted_values</code>, <code>relationships</code>, plus package and custom ones.</p>
+        <p><strong>Singular:</strong> a <code>.sql</code> file in <code>tests/</code> — any query; <strong>it fails if it returns rows</strong>. See <span class="file">assert_event_timestamps_in_valid_range.sql</span>.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>How do you write a custom generic test?</span></summary>
+      <div class="answer">
+        <p>A macro named <code>test_&lt;name&gt;</code> (or a file in <code>tests/generic/</code>) taking <code>model</code> and <code>column_name</code>, returning failing rows. Then reference it in YAML like any built-in.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>A test fails but the data is knowingly imperfect. Options?</span></summary>
+      <div class="answer">
+        <p><code>severity: warn</code> (report, don't fail), <code>error_if</code>/<code>warn_if</code> thresholds (e.g. <code>error_if: "&gt;1000"</code>), or a <code>where</code> config to scope the test to a subset.</p>
+        <p>This repo does two of the three: <code>event_id</code>'s unique test warns because OTTO genuinely contains ~0.16% duplicate tracking events, and <span class="file">fct_events</span>' <code>not_null</code> test is scoped with <code>where</code>.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>Where would you put a test — source or model?</span></summary>
+      <div class="answer">
+        <p>Both, for different reasons. Source tests catch upstream contract breaks before you waste compute modeling garbage. Model tests protect your own logic. This repo tests <code>session</code> uniqueness on the <em>source</em>.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span><code>dbt test</code> vs <code>dbt build</code>?</span></summary>
+      <div class="answer">
+        <p><code>dbt test</code> runs tests only. <code>dbt build</code> interleaves everything — seeds, models, snapshots, tests — in DAG order, so a model's tests run right after it builds and <em>its dependents are skipped if they fail</em>. That last part is the real argument for <code>build</code>.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- 6 ─────────────────────────────────────────────────────────── -->
+  <section class="topic" id="t6">
+    <div class="topic-head"><span class="topic-num">06</span><h2>Snapshots</h2></div>
+
+    <details class="qa"><summary><span>What problem do they solve?</span></summary>
+      <div class="answer">
+        <p>Source systems mutate rows in place; when the value changes, the old one is gone. Snapshots capture change over time as <strong>SCD Type 2</strong>: dbt closes the old version (<code>dbt_valid_to</code>) and inserts a new one (<code>dbt_valid_from</code>), so history is queryable.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>Strategies?</span></summary>
+      <div class="answer">
+        <p><code>timestamp</code> — trust an <code>updated_at</code> column; cheap and precise, needs a trustworthy column. <code>check</code> — compare the listed <code>check_cols</code> values between runs; works anywhere but only detects changes at snapshot time.</p>
+        <p><span class="file">snap_articles</span> uses <code>check</code> because the derived dimension has no <code>updated_at</code>.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>What can snapshots <em>not</em> recover?</span></summary>
+      <div class="answer">
+        <p>Anything that changed between two snapshot runs. If a value flips twice in a day and you snapshot daily, you record one change. Snapshot frequency is the resolution limit of your history.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>Where do snapshots live?</span></summary>
+      <div class="answer">
+        <p>Their own schema/database, never dropped and rebuilt. Losing a snapshot table means losing history permanently — treat them as precious state.</p>
+        <p>Syntax: dbt ≥1.9 defines them in YAML, as here; older projects use <code>{% snapshot %}</code> blocks in <code>.sql</code> files. Know both.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- 7 ─────────────────────────────────────────────────────────── -->
+  <section class="topic" id="t7">
+    <div class="topic-head"><span class="topic-num">07</span><h2>Jinja, macros, packages</h2></div>
+
+    <details class="qa"><summary><span>Show me a macro you wrote and why.</span></summary>
+      <div class="answer">
+        <p><span class="file">macros/event_weight.sql</span> — the click/cart/order funnel weights used by <span class="file">rec_covisitation</span>. Before it, the weights were inline; once a second model needed them, one definition beat two copies.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>What is <code>execute</code> and why does it matter?</span></summary>
+      <div class="answer">
+        <p>dbt processes the project twice: a <strong>parse</strong> pass (<code>execute == false</code>) that builds the DAG without a warehouse connection, and a <strong>run</strong> pass (<code>execute == true</code>). Any macro that calls <code>run_query()</code> or touches the database must guard on <code>execute</code>, or it explodes at parse time. See <span class="file">log_dbt_run.sql</span> and <span class="file">warehouse_stats.sql</span>.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span><code>dbt run-operation</code>?</span></summary>
+      <div class="answer">
+        <p>Invokes a macro straight from the CLI — no model involved. The standard home for admin tasks: grants, cleanups, backfills, one-off DDL. <code>dbt run-operation warehouse_stats</code> here.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>Hooks?</span></summary>
+      <div class="answer">
+        <p><code>on-run-start</code> / <code>on-run-end</code> fire per invocation — this project appends run results to <code>meta.dbt_run_audit</code>. <code>pre_hook</code> / <code>post_hook</code> fire per model — <span class="file">rec_covisitation</span> creates its serving index in a <code>post_hook</code>. Typical real uses: grants, vacuum/analyze, audit logging.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>How do packages work?</span></summary>
+      <div class="answer">
+        <p><code>packages.yml</code> + <code>dbt deps</code> installs into <code>dbt_packages/</code>. A package is just a dbt project, so its macros and models become yours. Commit <code>package-lock.yml</code> to pin exact versions. dbt_utils is near-universal; <code>generate_surrogate_key</code> is used here.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>Does a surrogate key guarantee uniqueness?</span></summary>
+      <div class="answer">
+        <p>No — and this repo is the proof. It hashes the natural key; if the source has true duplicates, the hash duplicates too. It gives you a single convenient join key, not a data-quality guarantee.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- 8 ─────────────────────────────────────────────────────────── -->
+  <section class="topic" id="t8">
+    <div class="topic-head"><span class="topic-num">08</span><h2>Seeds, sources, exposures, analyses</h2></div>
+
+    <details class="qa"><summary><span>When is a seed the right answer — and when is it a trap?</span></summary>
+      <div class="answer">
+        <p><strong>Right:</strong> small, static-ish, human-maintained reference data — mappings, tier definitions, country codes, exclusion lists. <span class="file">price_tiers.csv</span> is 5 rows of pricing <em>strategy</em>, reviewable as a git diff.</p>
+        <p><strong>Trap:</strong> loading actual datasets as seeds. Seeds are parsed and INSERTed row by row; they're not a data-loading tool. This project's 174 MB of events come through a <em>source</em>, not a seed.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>What's an exposure for?</span></summary>
+      <div class="answer">
+        <p>Declaring what consumes dbt output — dashboards, ML jobs, apps — so lineage doesn't end at the last model. It makes <code>dbt ls --select +exposure:pricing_revenue_dashboard</code> answer "what does this dashboard depend on?", and tells you who to warn before a breaking change.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>Analyses?</span></summary>
+      <div class="answer">
+        <p><code>.sql</code> files that get compiled (<code>ref()</code> resolved) but never executed or materialized. Version-controlled ad-hoc SQL. See <span class="file">analyses/revenue_by_price_tier.sql</span>.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>Source freshness?</span></summary>
+      <div class="answer">
+        <p><code>loaded_at_field</code> + <code>warn_after</code>/<code>error_after</code> thresholds; <code>dbt source freshness</code> checks how stale the newest record is and is usually the first alarm that an <em>upstream</em> pipeline broke. Ours errors deliberately — the dataset is a frozen 2022 snapshot.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- 9 ─────────────────────────────────────────────────────────── -->
+  <section class="topic" id="t9">
+    <div class="topic-head"><span class="topic-num">09</span><h2>Node selection &amp; CI</h2></div>
+
+    <details class="qa"><summary><span>Selection syntax?</span></summary>
+      <div class="answer">
+<pre><code>dbt build --select my_model          <span class="cm"># just it</span>
+dbt build --select +my_model         <span class="cm"># it and everything upstream</span>
+dbt build --select my_model+         <span class="cm"># it and everything downstream</span>
+dbt build --select +my_model+        <span class="cm"># both directions</span>
+dbt build --select 2+my_model        <span class="cm"># 2 generations upstream only</span>
+dbt build --select @my_model         <span class="cm"># it, ancestors, AND their descendants</span>
+dbt build --select path:models/marts/pricing
+dbt build --select tag:nightly
+dbt build --select marts.core.*      <span class="cm"># by fqn</span>
+dbt build --exclude rec_covisitation <span class="cm"># everything but</span>
+dbt build --select "stg+ tag:daily"  <span class="cm"># space = union, comma = intersection</span></code></pre>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>What is slim CI?</span></summary>
+      <div class="answer">
+        <p>On a PR, build only what changed and what depends on it, and read everything else from production. <code>--select state:modified+</code> finds the changed nodes plus descendants by diffing against a baseline <code>manifest.json</code> (<code>--state &lt;dir&gt;</code>); <code>--defer</code> makes <code>ref()</code> on <em>unselected</em> models resolve to the production relation instead of building a copy.</p>
+        <div class="flag"><b>Measured in this repo</b><span class="file">scripts/ci_check.sh</span> runs it locally: after a one-model edit, 4 nodes in 0.7 s instead of the full 44 nodes in ~100 s.</div>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span><code>--defer</code> and <code>--favor-state</code>?</span></summary>
+      <div class="answer">
+        <p><code>--defer</code> resolves unselected refs to the other environment. By default dbt still prefers a relation that exists in <em>your</em> target; <code>--favor-state</code> forces it to use the deferred (production) one, which is what you want in CI where your schema may hold stale leftovers.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>What artifacts does dbt produce?</span></summary>
+      <div class="answer">
+        <ul class="tight">
+          <li><code>target/manifest.json</code> — the complete project graph (nodes, columns, tests, lineage); the state baseline, and what powers dbt docs.</li>
+          <li><code>run_results.json</code> — per-node status and timing; feed it to monitoring to catch models that are quietly getting slower.</li>
+          <li><code>catalog.json</code> — the warehouse metadata that <code>dbt docs generate</code> collects.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span><code>--empty</code>?</span></summary>
+      <div class="answer">
+        <p>Builds every selected model with <code>limit 0</code> — real DDL, no data. A fast structural smoke test that a PR's SQL is valid against the real warehouse without paying for a full build. Here: 0.17 s.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>What would you run in CI beyond <code>dbt build</code>?</span></summary>
+      <div class="answer">
+        <p><code>dbt parse</code> first (catches Jinja/YAML errors in seconds), SQLFluff or <code>dbt sqlfmt</code> for linting, <code>dbt source freshness</code> on a schedule rather than per-PR, and a check that <code>dbt docs generate</code> succeeds. The reference workflow is <span class="file">ci/dbt_ci.yml.example</span>.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- 10 ────────────────────────────────────────────────────────── -->
+  <section class="topic" id="t10">
+    <div class="topic-head"><span class="topic-num">10</span><h2>About this project</h2></div>
+
+    <details class="qa"><summary><span>What's the grain of each mart?</span></summary>
+      <div class="answer">
+        <div class="t-wrap"><table>
+          <thead><tr><th>Model</th><th>Grain</th></tr></thead>
+          <tbody>
+            <tr><td>dim_articles</td><td>article</td></tr>
+            <tr><td>fct_sessions</td><td>session</td></tr>
+            <tr><td>fct_events</td><td>event</td></tr>
+            <tr><td>rec_covisitation</td><td>(article, co_article) pair</td></tr>
+            <tr><td>dim_article_prices</td><td>article</td></tr>
+            <tr><td>fct_daily_revenue</td><td>date</td></tr>
+          </tbody>
+        </table></div>
+        <p>Stating grain unprompted is the single fastest way to sound like someone who has built marts before.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>How does the recommender work?</span></summary>
+      <div class="answer">
+        <p>Session co-visitation. Self-join events within a session, weight each co-occurrence by the partner event type (click 1, cart 3, order 6), aggregate per (article, co_article), rank, keep top 20. Bounded to each session's 30 most recent events, because pair count grows quadratically with session length.</p>
+        <p>This counting approach is essentially what topped OTTO's own Kaggle leaderboard — the model that beats it is usually not worth the operational cost.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>Prices are synthetic. Doesn't that invalidate the pricing layer?</span></summary>
+      <div class="answer">
+        <p>The <em>values</em> are synthetic; the <em>modeling</em> is real. Prices derive deterministically (<code>hash(article_id)</code> inside a tier range) so every rebuild is reproducible, and the tier boundaries live in a seed, so re-pricing the catalog is a reviewable one-line diff. Swapping in a real catalog means changing one model, not the layer.</p>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>What would you do differently at production scale?</span></summary>
+      <div class="answer">
+        <ul class="tight">
+          <li>Partition <code>fct_events</code> by date and switch to <code>insert_overwrite</code>.</li>
+          <li>Add a lookback window for late-arriving data.</li>
+          <li>Make <code>rec_covisitation</code> incremental over a rolling window instead of a full rebuild.</li>
+          <li>Move duplicate-event handling upstream instead of tolerating it with a warn.</li>
+          <li>Add freshness monitoring on real sources; wire <code>run_results.json</code> into alerting.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="qa"><summary><span>What's the weakest part of this project?</span></summary>
+      <div class="answer">
+        <p>Good interviewers ask. Honest answer: the co-visitation model rebuilds 6.5M rows from scratch every run, which won't hold at full 220M-event scale — it should be windowed and incremental. And <span class="file">dim_articles</span> re-scans staging rather than reading <span class="file">fct_events</span>, so the event data is effectively scanned twice per build.</p>
+        <div class="flag"><b>Why answer honestly</b>Naming a real weakness with the fix attached reads as engineering judgment. Claiming there isn't one reads as not having looked.</div>
+      </div>
+    </details>
+  </section>
+
+  <!-- rapid ─────────────────────────────────────────────────────── -->
+  <section class="topic" id="rapid">
+    <div class="topic-head"><span class="topic-num">+</span><h2>Rapid-fire</h2></div>
+    <div class="rapid">
+      <div><strong><code>dbt run</code> vs <code>dbt build</code></strong>build = seeds + models + snapshots + tests in DAG order, dependents skipped on failure.</div>
+      <div><strong><code>dbt compile</code></strong>Render Jinja to SQL in <code>target/compiled/</code> without executing. Your best debugging tool.</div>
+      <div><strong><code>dbt debug</code></strong>Verify config and warehouse connection.</div>
+      <div><strong><code>dbt ls</code></strong>List nodes matching a selector — test a selector before running it.</div>
+      <div><strong><code>dbt clean</code></strong>Delete <code>target/</code> and <code>dbt_packages/</code>.</div>
+      <div><strong>Where does a model's schema come from?</strong>The <code>generate_schema_name</code> macro; override it to change the dev/prod convention.</div>
+      <div><strong>Two models, same name?</strong>Compilation error. Model names are globally unique.</div>
+      <div><strong>Materialize differently per environment?</strong>Yes — <code>{{ 'view' if target.name == 'dev' else 'table' }}</code>.</div>
+      <div><strong>What's a contract?</strong><code>contract: {enforced: true}</code> + declared <code>data_type</code>s; dbt fails the build instead of silently changing a consumer's schema. On <code>dim_articles</code> here.</div>
+    </div>
+  </section>
+
+  <footer>
+    Drill sheet for <strong>otto-recsys-dbt</strong> — 200 k OTTO sessions, 3.34 M events, 8 models, 33 tests, DuckDB. Answers live in the repo; when one names a file, go read it before moving on.
+  </footer>
+
+</div>
+
+<script>
+  (function () {
+    var all = function () { return Array.prototype.slice.call(document.querySelectorAll('details.qa')); };
+    var note = document.querySelector('.mode-note');
+    var KEY = 'otto-drill-open';
+
+    function setNote() {
+      var open = all().filter(function (d) { return d.open; }).length;
+      note.textContent = open === 0
+        ? 'Answers hidden — quiz yourself first.'
+        : open + ' of ' + all().length + ' answers revealed.';
+    }
+
+    function persist() {
+      try {
+        var ids = all().map(function (d, i) { return d.open ? i : -1; }).filter(function (i) { return i >= 0; });
+        localStorage.setItem(KEY, JSON.stringify(ids));
+      } catch (e) { /* storage unavailable — the page works without it */ }
+    }
+
+    try {
+      var saved = JSON.parse(localStorage.getItem(KEY) || '[]');
+      if (Array.isArray(saved)) {
+        var nodes = all();
+        saved.forEach(function (i) { if (nodes[i]) nodes[i].open = true; });
+      }
+    } catch (e) { /* ignore */ }
+
+    document.getElementById('openAll').addEventListener('click', function () {
+      all().forEach(function (d) { d.open = true; });
+      setNote(); persist();
+    });
+    document.getElementById('closeAll').addEventListener('click', function () {
+      all().forEach(function (d) { d.open = false; });
+      setNote(); persist();
+    });
+    all().forEach(function (d) {
+      d.addEventListener('toggle', function () { setNote(); persist(); });
+    });
+
+    setNote();
+  })();
+</script>
