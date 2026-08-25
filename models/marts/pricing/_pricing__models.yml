@@ -58,5 +58,5 @@ exposures:
       - ref('dim_article_prices')
       - ref('rec_covisitation')
     owner:
-      name: Tony
+      name: Raghunandan B. Arava
       email: raghunandanarava@zohomail.eu

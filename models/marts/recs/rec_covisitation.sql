@@ -2,9 +2,6 @@
 -- viewed/bought Y"). Grain: (article_id, co_article_id) — top 20 co-articles
 -- per article, scored by how often they appear in the same sessions,
 -- with cart/order events weighted above clicks.
---
--- This was the backbone of most medal solutions in OTTO's Kaggle
--- competition — simple counting beats fancy models surprisingly often.
 
 -- model-level POST-HOOK: runs right after this table is (re)built.
 -- Serving layers query "recs for article X" constantly -> index it.

@@ -1,0 +1,87 @@
+# ---------------------------------------------------------------------
+# To activate:  mkdir -p .github/workflows
+#               mv ci/dbt_ci.yml.example .github/workflows/dbt_ci.yml
+# Kept out of .github/ deliberately so nothing runs in CI until you have
+# read it and put it there yourself.
+# ---------------------------------------------------------------------
+# Reference CI workflow. Not wired to a real warehouse — it exists to
+# show the shape interviewers ask about ("how would you CI a dbt project?").
+#
+# The three things that matter:
+#   1. every PR runs dbt against a real warehouse, in an isolated schema
+#   2. only modified nodes + descendants build (slim CI via state+defer)
+#   3. the manifest from main is the state baseline, published on merge
+
+name: dbt CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dbt
+        run: pip install dbt-core~=1.12 dbt-duckdb~=1.11
+
+      - name: Install packages
+        run: dbt deps
+
+      # In a real setup this downloads the manifest.json produced by the
+      # last successful main-branch run (S3 / GH artifact / dbt Cloud).
+      - name: Fetch production manifest
+        id: baseline
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: prod-manifest
+          path: ci_state
+
+      - name: Lint & parse
+        run: dbt parse
+
+      # PR: build only what changed and what depends on it.
+      # Production models are deferred, not duplicated.
+      - name: Slim build (pull request)
+        if: github.event_name == 'pull_request' && steps.baseline.outcome == 'success'
+        run: |
+          dbt build \
+            --select state:modified+ \
+            --state ci_state \
+            --defer \
+            --favor-state \
+            --target ci
+
+      - name: Full build (main, or first run)
+        if: github.event_name == 'push' || steps.baseline.outcome != 'success'
+        run: dbt build --target prod
+
+      # dbt writes JSON artifacts to target/ on every invocation:
+      #   manifest.json    the full project graph (the state baseline)
+      #   run_results.json per-node status + timing (feed your monitoring)
+      #   catalog.json     warehouse metadata, built by `dbt docs generate`
+      - name: Publish manifest as the new baseline
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: prod-manifest
+          path: target/manifest.json
+
+      - name: Upload run results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: run-results-${{ github.run_id }}
+          path: |
+            target/run_results.json
+            target/manifest.json

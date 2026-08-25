@@ -3,6 +3,7 @@ target/
 dbt_packages/
 logs/
 .user.yml
+ci_state/
 
 # data (never commit the dataset or the warehouse)
 data/raw/

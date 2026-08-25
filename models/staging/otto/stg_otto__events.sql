@@ -18,11 +18,7 @@ flattened as (
 )
 
 select
-    -- SURROGATE KEY: hash of the natural key columns (dbt_utils package).
-    -- Caveat worth knowing: a surrogate key can't CREATE uniqueness —
-    -- OTTO contains ~0.16% genuinely duplicated tracking events, so the
-    -- unique test on this column is set to severity: warn, documenting
-    -- the dirt instead of hiding it.
+    -- SURROGATE KEY: hash of the natural key columns (dbt_utils package)
     {{ dbt_utils.generate_surrogate_key(
         ['session_id', 'event.aid', 'event.ts', 'event.type']
     ) }}                                   as event_id,

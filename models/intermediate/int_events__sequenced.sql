@@ -1,7 +1,5 @@
 -- INTERMEDIATE layer (int_*): reusable building blocks between staging and
--- marts. This one is materialized as EPHEMERAL (see dbt_project.yml):
--- it never exists in the warehouse — dbt inlines it as a CTE into every
--- model that ref()s it.
+-- marts.
 --
 -- Trade-off to know for interviews: ephemeral avoids clutter and always
 -- reflects fresh upstream data, but its SQL is re-computed inside EACH

@@ -48,7 +48,8 @@ models/intermediate/   reusable building blocks (int_*). Ephemeral.
 models/marts/core/     dim_articles (contract-enforced), fct_sessions. Tables.
 models/marts/recs/     rec_covisitation — top-20 "also viewed/bought" per article.
 models/marts/pricing/  price catalog (tiers seed + hash) and daily revenue.
-scripts/               data acquisition & sampling (outside dbt's job)
+scripts/               data acquisition & sampling, slim-CI runner
+ci/                    reference GitHub Actions workflow (.example)
 data/                  raw + sampled data and the DuckDB file (gitignored)
 seeds/ tests/ macros/  filled in by later phases
 analyses/ snapshots/
@@ -65,9 +66,25 @@ analyses/ snapshots/
 | 4 ✅ | incremental `fct_events` + article history | incremental models (`is_incremental()`, `{{ "{{ this }}" }}`, append vs delete+insert vs merge, `on_schema_change`, `--full-refresh`), snapshots (SCD-2, check vs timestamp strategy, dbt >=1.9 YAML syntax), test `where` config |
 | 5 ✅ | reusable logic | packages (`dbt deps`, dbt_utils, surrogate keys), custom macros, Jinja loops + whitespace control, `execute` guard, `run_query`, hooks (`on-run-end` audit table, model `post_hook` index), `dbt run-operation` |
 | 6 ✅ | pricing layer + consumption | seeds (`dbt seed`, column_types, when NOT to use them), range joins to seeds, deterministic synthetic data via hash(), exposures (lineage beyond dbt), analyses (`dbt compile`) |
-| 7 | interview drill | node selection syntax, `state:modified` / defer, `--empty`, artifacts (`manifest.json`), CI patterns, common interview questions |
+| 7 ✅ | CI + interview drill | node selection syntax (`+`, `@`, `path:`, `tag:`), slim CI (`state:modified+`, `--defer`, `--favor-state`), `--empty`, dbt artifacts (`manifest.json`, `run_results.json`), GitHub Actions workflow, **[INTERVIEW.md](INTERVIEW.md)** drill sheet |
 
 Each phase's commit message lists exactly which concepts it introduces.
+
+**[INTERVIEW.md](INTERVIEW.md)** is the drill sheet: ~50 questions across
+all ten topic areas, every one answerable from code in this repo.
+
+### Phase 7 commands to try
+
+```bash
+./scripts/ci_check.sh           # slim CI locally: run once (full build),
+                                # edit a model, run again -> only that
+                                # model + descendants rebuild
+dbt ls --select +rec_covisitation      # what it depends on
+dbt ls --select dim_articles+          # what depends on it
+dbt ls --select @fct_events            # ancestors + all their descendants
+dbt run --select fct_daily_revenue --empty   # structure-only smoke test
+# then read INTERVIEW.md with the repo open beside it
+```
 
 ### Phase 6 commands to try
 
